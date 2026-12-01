@@ -147,6 +147,62 @@ jobs:
           php artisan tinker --execute='echo "Almacén de caché: ".get_class(Cache::getStore()).PHP_EOL;'
           php artisan test --filter=CacheConsultasTest
 
+  e2e:
+    # Browser tests: the staff and the citizen use the real pages in Chromium (codigo/tests/e2e).
+    name: E2E en el navegador (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3, gd, zip, intl, fileinfo
+          coverage: none
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: codigo/tests/e2e/package-lock.json
+
+      - name: Caché de Composer
+        uses: actions/cache@v4
+        with:
+          path: codigo/vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('codigo/composer.lock') }}
+
+      - name: Instalar dependencias de Composer
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Preparar entorno
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Instalar Playwright y Chromium
+        working-directory: codigo/tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Recorridos en el navegador
+        working-directory: codigo/tests/e2e
+        run: npx playwright test
+
+      - name: Publicar reporte E2E
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-playwright
+          path: |
+            codigo/tests/e2e/reporte
+            codigo/tests/e2e/resultados
+          retention-days: 30
+
   calidad:
     name: Análisis estático y dependencias
     runs-on: ubuntu-latest

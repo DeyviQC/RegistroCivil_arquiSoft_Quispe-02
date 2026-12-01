@@ -1,0 +1,12 @@
+{
+  "name": "registro-civil-e2e",
+  "private": true,
+  "description": "Pruebas de punta a punta en el navegador (Playwright) del Sistema Integral de Registro Civil",
+  "scripts": {
+    "test": "playwright test",
+    "reporte": "playwright show-report reporte"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

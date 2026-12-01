@@ -5,6 +5,7 @@
 | Herramienta de pruebas | **PHPUnit 11.5** (el equivalente de Jest en PHP/Laravel; la guía de laboratorio usa Jest porque su proyecto es Node.js) |
 | Pruebas | **195 pruebas, 1 806 verificaciones, 0 fallos**: 18 unitarias (`codigo/tests/Unit`) y 177 funcionales (`codigo/tests/Feature`) |
 | Cobertura de líneas | **84,15 %** (2 113 de 2 511 líneas de `codigo/app`) · mínimo exigido en CI: **80 %** |
+| Pruebas en el navegador (E2E) | **7 recorridos con Playwright** en Chromium: personal, portal ciudadano y observación → respuesta (`codigo/tests/e2e`) |
 | Pruebas de la API | Colección Postman de 18 peticiones y 38 verificaciones, ejecutada con Newman |
 | Análisis estático | PHPStan/Larastan nivel 5, sin errores |
 | CI | GitHub Actions, `.github/workflows/ci.yml` en la raíz del repositorio |
@@ -15,8 +16,9 @@
 | Nivel | Qué verifica | Herramienta | Dónde |
 |---|---|---|---|
 | Funcionales (*feature*) | Cada criterio de aceptación de las especificaciones SDD, de la petición HTTP a la base de datos | PHPUnit + `RefreshDatabase` | `codigo/tests/Feature/*Test.php` |
-| Unitarias | Una regla o clase aislada, sin HTTP, sin base de datos y sin archivos: máquina de estados de la solicitud, huella ciega del DNI, cruce de parentesco, validación de PDF, claves de la caché | PHPUnit (suite `Unit`) | `codigo/tests/Unit/*Test.php` (18 pruebas, menos de 2 s) |
+| Unitarias | Una regla o clase aislada, sin HTTP ni base de datos: máquina de estados de la solicitud, huella ciega del DNI, cruce de parentesco, validación de PDF, claves de la caché | PHPUnit (suite `Unit`) | `codigo/tests/Unit/*Test.php` (18 pruebas, menos de 2 s) |
 | De contrato | Que `docs/api/openapi.yaml` y las rutas reales coincidan | PHPUnit + `symfony/yaml` | `ContratoOpenApiTest` |
+| De punta a punta en el navegador (E2E) | Lo que hace una persona en las pantallas reales: iniciar sesión, buscar, observar una solicitud y responderla desde el enlace del correo | Playwright + Chromium | `codigo/tests/e2e/pruebas/*.spec.js` · §4 |
 | De API de punta a punta | El sistema levantado responde como dice el contrato | Postman / Newman | `codigo/tests/api/registro-civil-api.postman_collection.json` |
 | Análisis estático | Tipos, firmas y llamadas inexistentes | PHPStan nivel 5 | `codigo/phpstan.neon` |
 | Atributos de calidad | Rendimiento, escalabilidad, concurrencia | k6 | `codigo/tests/carga` · [06-atributos-de-calidad.md](06-atributos-de-calidad.md) |
@@ -87,7 +89,7 @@ todos los pasos.
 
 ```mermaid
 flowchart LR
-    P[push a main<br/>o pull request] --> J1 & J2 & J3 & J4
+    P[push a main<br/>o pull request] --> J1 & J2 & J3 & J4 & J5
     subgraph J1[pruebas]
       A1[PHPUnit en SQLite<br/>+ cobertura con pcov] --> A2{"≥ 80 %?"}
       A2 -->|sí| A3[artefacto: cobertura]
@@ -95,6 +97,9 @@ flowchart LR
     end
     subgraph J4[cache-redis]
       R1[servicio Redis 7] --> R2[CacheConsultasTest<br/>con CACHE_STORE=redis]
+    end
+    subgraph J5[e2e]
+      E1[base SQLite aislada<br/>+ datos sintéticos] --> E2[Playwright: 7 recorridos<br/>en Chromium] --> E3[artefacto: e2e-playwright]
     end
     subgraph J2[calidad]
       C1[PHPStan nivel 5] --> C2[composer audit]
@@ -109,6 +114,7 @@ flowchart LR
 | `pruebas` (SQLite) | Ejecuta las 195 pruebas (unitarias y funcionales) con cobertura y publica el reporte HTML y Clover como artefacto `cobertura` | Falla una prueba o la cobertura de líneas baja del 80 % (`tests/cobertura-minima.php`) |
 | `pruebas` (MySQL) | Las mismas pruebas sobre MySQL 8.4, el motor real | Falla una prueba (bloqueos, tipos de fecha o restricciones distintas a SQLite) |
 | `cache-redis` | Levanta un servicio Redis 7 y ejecuta las pruebas de caché con `CACHE_STORE=redis` (SPEC-14) | La caché se comporta distinto en memoria que en archivos |
+| `e2e` | Crea una base SQLite aparte con datos sintéticos, levanta el sistema y recorre las pantallas en Chromium con Playwright | Falla un recorrido; el reporte HTML, el video y la traza del fallo quedan como artefacto `e2e-playwright` |
 | `calidad` | PHPStan nivel 5 y `composer audit` | Aparece un error de tipos o una librería con una vulnerabilidad conocida |
 | `api` | Crea una base nueva con 300 actas y 21 solicitudes sintéticas, levanta el sistema y ejecuta la colección Postman con Newman | Falla alguna de las 38 verificaciones; el reporte HTML queda como artefacto `api-newman` |
 
@@ -119,7 +125,35 @@ Los jobs corren en paralelo. Las dependencias de Composer se guardan en caché s
 > la colección Newman sobre una base SQLite recién creada (38/38). En GitHub correrá con el primer *push*
 > al repositorio del curso.
 
-## 4. Cómo ejecutarlo y mostrarlo
+## 4. Pruebas de punta a punta en el navegador (E2E)
+
+Las pruebas funcionales de PHPUnit envían peticiones HTTP, pero no abren un navegador: no ejecutan el JavaScript
+de las pantallas ni comprueban que los botones y formularios sirvan. Las pruebas E2E usan **Playwright** con
+**Chromium** y hacen lo mismo que haría una persona.
+
+| ID | Recorrido | Qué demuestra | Historia / especificación |
+|---|---|---|---|
+| E2E-01 | Contraseña incorrecta | No deja entrar y muestra un mensaje que no dice qué dato falló | HU de acceso del personal |
+| E2E-01 | El asistente inicia sesión y busca un acta por apellidos; luego recarga la página | La búsqueda funciona en la pantalla y la repetición (servida por la caché) muestra la misma acta | HU10 · SPEC-14 |
+| E2E-01 | Abrir `/actas` sin sesión | Redirige al inicio de sesión | Seguridad (AC04) |
+| E2E-02 | El ciudadano busca su acta con los datos exactos | Pasa al formulario de solicitud con el acta encontrada | HU01 · SPEC-02 |
+| E2E-02 | El ciudadano busca un acta que no existe | Ve el aviso de que **no se generó ningún cobro** | HU01 · SPEC-02 |
+| E2E-03 | El personal observa una solicitud; el ciudadano abre el enlace del correo en **otra sesión**, ve el motivo y responde | La observación sin motivo se bloquea en el navegador; la respuesta devuelve la solicitud a la bandeja (`OBSERVADA → PENDIENTE`) | HU07 · SPEC-07 |
+| E2E-03 | Abrir el enlace con la firma alterada | No da acceso a la solicitud | SPEC-04 |
+
+Cómo está armado (`codigo/tests/e2e`):
+- `preparar.js` crea una base **SQLite propia** (`storage/app/e2e/prueba-e2e.sqlite`), la migra, carga 300 actas y
+  21 solicitudes sintéticas, y genera el enlace firmado que el ciudadano recibiría por correo. **Nunca toca la base
+  del `.env`**: las variables del proceso tienen prioridad, y se niega a correr si la configuración está en caché.
+- `servidor.js` levanta el sistema con el servidor de PHP. Un pequeño servidor de Node sirve los archivos
+  estáticos y pasa a PHP solo las páginas, una a la vez. En Windows, el servidor de PHP se trababa unos 10 s
+  cuando el navegador pedía muchos archivos a la vez.
+- Chromium no resuelve ningún dominio externo (fuentes, CDN, pasarela de pago): las pruebas no salen de la máquina.
+- Si un recorrido falla, quedan la captura, el video y la traza paso a paso (`npx playwright show-trace`).
+
+Resultado local: **7 de 7 recorridos aprobados en unos 18 s**, repetido dos veces seguidas sin fallos.
+
+## 5. Cómo ejecutarlo y mostrarlo
 
 Desde la carpeta `codigo`:
 
@@ -138,7 +172,13 @@ powershell -ExecutionPolicy Bypass -File tests\cobertura.ps1 -Abrir
 
 # Análisis estático
 vendor\bin\phpstan analyse --memory-limit=1G
+
+# Pruebas E2E en el navegador (la primera vez: npm install y npx playwright install chromium)
+cd tests\e2e
+npx playwright test            # agregar --headed para ver el navegador
+npx playwright show-report reporte
 ```
 
 En GitHub, después del *push*: pestaña **Actions** → flujo **CI** → la ejecución más reciente. Abajo, en
-**Artifacts**, se descargan `cobertura` (abrir `html/index.html`) y `api-newman` (reporte de Postman).
+**Artifacts**, se descargan `cobertura` (abrir `html/index.html`), `api-newman` (reporte de Postman) y `e2e-playwright`
+(abrir `reporte/index.html`).
