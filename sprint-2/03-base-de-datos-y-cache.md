@@ -14,6 +14,9 @@ sprint: consultas por fecha que sí usan su índice y una caché para los resúm
 
 ## 1. Modelo de datos
 
+Esquema completo en [`base-de-datos/schema.sql`](base-de-datos/schema.sql) (solo estructura, sin datos) y diagrama
+entidad-relación con columnas en [`base-de-datos/README.md`](base-de-datos/README.md). Resumen de relaciones:
+
 ```mermaid
 erDiagram
     users ||--o{ role_user : tiene
@@ -35,7 +38,8 @@ erDiagram
 | Archivo municipal | `actas`, `acta_nacimientos`, `acta_matrimonios`, `acta_defunciones`, `acta_secuencias`, `filiacion_historial` | Ficha común del acta y su detalle por tipo (1 a 1), numeración por tipo e historial de cambios de filiación |
 | Trámite ciudadano | `tramites_publicos`, `pagos_tramite`, `tramite_eventos` | Solicitud del ciudadano (datos personales **cifrados**), su pago (1 a 1) y el historial de estados |
 | Personal y seguridad | `users`, `roles`, `role_user`, `auditoria`, `password_reset_tokens`, `personal_access_tokens` | Cuentas, roles, bitácora y tokens de la API |
-| Infraestructura | `sessions`, `jobs`, `failed_jobs`, `job_batches`, `cache`, `cache_locks`, `configuraciones` | Sesiones, cola de correos, caché opcional en BD y parámetros |
+| Infraestructura | `sessions`, `jobs`, `failed_jobs`, `job_batches`, `configuraciones` | Sesiones, cola de correos y parámetros. La caché no usa tablas: va en archivos o en Redis |
+| Sin uso | `solicitudes`, `solicitud_eventos` | Flujo anterior con cuenta de ciudadano, reemplazado por el portal sin cuenta; pendiente eliminarlas |
 
 ### Reglas que protege la propia base de datos
 | Regla | Cómo |
