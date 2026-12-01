@@ -3,7 +3,7 @@
 | Dato | Valor |
 |---|---|
 | Herramienta de pruebas | **PHPUnit 11.5** (el equivalente de Jest en PHP/Laravel; la guía de laboratorio usa Jest porque su proyecto es Node.js) |
-| Pruebas | **156 pruebas, 1 570 verificaciones, 0 fallos**, en 34 clases (`codigo/tests/Feature`) |
+| Pruebas | **195 pruebas, 1 806 verificaciones, 0 fallos**: 18 unitarias (`codigo/tests/Unit`) y 177 funcionales (`codigo/tests/Feature`) |
 | Cobertura de líneas | **84,15 %** (2 113 de 2 511 líneas de `codigo/app`) · mínimo exigido en CI: **80 %** |
 | Pruebas de la API | Colección Postman de 18 peticiones y 38 verificaciones, ejecutada con Newman |
 | Análisis estático | PHPStan/Larastan nivel 5, sin errores |
@@ -15,7 +15,7 @@
 | Nivel | Qué verifica | Herramienta | Dónde |
 |---|---|---|---|
 | Funcionales (*feature*) | Cada criterio de aceptación de las especificaciones SDD, de la petición HTTP a la base de datos | PHPUnit + `RefreshDatabase` | `codigo/tests/Feature/*Test.php` |
-| De unidad sobre reglas puras | Servicios y reglas sin HTTP: verificación de firmas, normalización de nombres, máquina de estados, caché | PHPUnit | `CoberturaCriticaTest`, `PrincipiosSolidTest`, `CacheConsultasTest`, `MejorasFlujoTest` |
+| Unitarias | Una regla o clase aislada, sin HTTP, sin base de datos y sin archivos: máquina de estados de la solicitud, huella ciega del DNI, cruce de parentesco, validación de PDF, claves de la caché | PHPUnit (suite `Unit`) | `codigo/tests/Unit/*Test.php` (18 pruebas, menos de 2 s) |
 | De contrato | Que `docs/api/openapi.yaml` y las rutas reales coincidan | PHPUnit + `symfony/yaml` | `ContratoOpenApiTest` |
 | De API de punta a punta | El sistema levantado responde como dice el contrato | Postman / Newman | `codigo/tests/api/registro-civil-api.postman_collection.json` |
 | Análisis estático | Tipos, firmas y llamadas inexistentes | PHPStan nivel 5 | `codigo/phpstan.neon` |
@@ -87,11 +87,14 @@ todos los pasos.
 
 ```mermaid
 flowchart LR
-    P[push a main<br/>o pull request] --> J1 & J2 & J3
+    P[push a main<br/>o pull request] --> J1 & J2 & J3 & J4
     subgraph J1[pruebas]
       A1[PHPUnit en SQLite<br/>+ cobertura con pcov] --> A2{"≥ 80 %?"}
       A2 -->|sí| A3[artefacto: cobertura]
       B1[PHPUnit en MySQL 8.4]
+    end
+    subgraph J4[cache-redis]
+      R1[servicio Redis 7] --> R2[CacheConsultasTest<br/>con CACHE_STORE=redis]
     end
     subgraph J2[calidad]
       C1[PHPStan nivel 5] --> C2[composer audit]
@@ -103,12 +106,13 @@ flowchart LR
 
 | Job | Qué hace | Falla si… |
 |---|---|---|
-| `pruebas` (SQLite) | Ejecuta las 156 pruebas con cobertura y publica el reporte HTML y Clover como artefacto `cobertura` | Falla una prueba o la cobertura de líneas baja del 80 % (`tests/cobertura-minima.php`) |
+| `pruebas` (SQLite) | Ejecuta las 195 pruebas (unitarias y funcionales) con cobertura y publica el reporte HTML y Clover como artefacto `cobertura` | Falla una prueba o la cobertura de líneas baja del 80 % (`tests/cobertura-minima.php`) |
 | `pruebas` (MySQL) | Las mismas pruebas sobre MySQL 8.4, el motor real | Falla una prueba (bloqueos, tipos de fecha o restricciones distintas a SQLite) |
+| `cache-redis` | Levanta un servicio Redis 7 y ejecuta las pruebas de caché con `CACHE_STORE=redis` (SPEC-14) | La caché se comporta distinto en memoria que en archivos |
 | `calidad` | PHPStan nivel 5 y `composer audit` | Aparece un error de tipos o una librería con una vulnerabilidad conocida |
 | `api` | Crea una base nueva con 300 actas y 21 solicitudes sintéticas, levanta el sistema y ejecuta la colección Postman con Newman | Falla alguna de las 38 verificaciones; el reporte HTML queda como artefacto `api-newman` |
 
-Los tres jobs corren en paralelo. Las dependencias de Composer se guardan en caché según `composer.lock`, y
+Los jobs corren en paralelo. Las dependencias de Composer se guardan en caché según `composer.lock`, y
 `concurrency` cancela una ejecución anterior de la misma rama si llega un *push* nuevo.
 
 > **Estado:** el flujo se validó localmente paso por paso: suite con cobertura, umbral, `composer audit` y
@@ -120,8 +124,11 @@ Los tres jobs corren en paralelo. Las dependencias de Composer se guardan en cac
 Desde la carpeta `codigo`:
 
 ```powershell
-# Suite completa (unos 25 s)
+# Suite completa (alrededor de 1 minuto)
 php artisan test
+
+# Solo las pruebas unitarias (menos de 2 s)
+php artisan test --testsuite=Unit
 
 # Una sola área, por ejemplo la verificación de firmas
 php artisan test --filter=CoberturaCriticaTest

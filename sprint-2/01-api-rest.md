@@ -50,7 +50,7 @@ flowchart LR
 | PHPUnit `tests/Feature/ApiV1Test.php` (8 pruebas) | Token, bloqueo por intentos, caducidad y revocación, actas, trámites, decisión con 409 y consulta pública |
 | PHPUnit `tests/Feature/ContratoOpenApiTest.php` (4 pruebas) | El contrato y las 10 rutas coinciden; las rutas protegidas declaran token y 401 |
 | Postman/Newman `codigo/tests/api/registro-civil-api.postman_collection.json` | **18 peticiones, 38 verificaciones, 0 fallos**, 164 ms de promedio — [reporte HTML](evidencias/api-postman-newman.html) |
-| Suite completa | 142 pruebas aprobadas |
+| Suite completa | 195 pruebas aprobadas (18 unitarias y 177 de funcionalidad) |
 
 ## 4. Cómo replicarlo (paso a paso)
 

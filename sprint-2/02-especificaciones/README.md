@@ -57,4 +57,4 @@ Cada especificación (`SPEC-xx`) contiene:
 | HU13 Revisar filiación | SPEC-03 | `FiliacionTest`, `CruceParentescoTest` |
 | HU14 Descargar el documento | SPEC-08 | `EntregaDocumentoTest`, `CopiaFirmadaTest` |
 
-Ejecutar todas las pruebas: `cd codigo` y `php artisan test` (142 pruebas).
+Ejecutar todas las pruebas: `cd codigo` y `php artisan test` (195 pruebas: 18 unitarias en `tests/Unit` y 177 de funcionalidad en `tests/Feature`).

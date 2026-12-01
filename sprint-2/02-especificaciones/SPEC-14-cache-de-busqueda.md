@@ -59,5 +59,17 @@ Clave de cada búsqueda: `consultas:archivo:{versión}:{sha1(filtros|página)}`.
 | CA-14.4 | `CacheConsultasTest::test_la_busqueda_solo_se_renueva_cuando_el_cambio_se_confirma` |
 | CA-14.5 | Trabajo `Caché en memoria (Redis)` de GitHub Actions |
 
+## Medición
+Base `registro_civil_carga` con **50 000 actas**, caché en archivos, mismo portátil del Sprint 2. Se tomó la
+primera búsqueda (sin caché) y la mediana de 20 repeticiones (con caché):
+
+| Búsqueda | Resultados | Sin caché | Con caché |
+|---|---:|---:|---:|
+| Por nombre «QUISPE» | 3 978 | 323 ms | **12 ms** (unas 26 veces menos) |
+| Nacimientos de 1990 | 208 | 50 ms | **11 ms** |
+| Sin filtros (primera página) | 50 000 | 33 ms | **13 ms** |
+
+Con caché, el tiempo que queda es casi todo la lectura de las 15 actas de la página por su clave primaria.
+
 ## Fuera de alcance
 La caché del portal ciudadano: sus búsquedas son por DNI y datos personales, y no se guardan en caché a propósito.
