@@ -144,8 +144,10 @@ jobs:
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: 6379
         run: |
-          php artisan tinker --execute='echo "Almacén de caché: ".get_class(Cache::getStore()).PHP_EOL;'
-          php artisan test --filter=CacheConsultasTest
+          # Fails here, before the tests, if the store is not really Redis or Redis does not answer.
+          php artisan tinker --execute='Cache::put("ci:ping", "ok", 10); echo "Almacén de caché: ".get_class(Cache::getStore())." · ping: ".Cache::get("ci:ping").PHP_EOL;' | tee almacen.txt
+          grep -q "RedisStore · ping: ok" almacen.txt
+          php artisan test --filter='CacheConsultasTest|ClaveBusquedaArchivoTest'
 
   e2e:
     # Browser tests: the staff and the citizen use the real pages in Chromium (codigo/tests/e2e).

@@ -20,6 +20,12 @@ return [
             'path' => storage_path('framework/cache/data'),
             'lock_path' => storage_path('framework/cache/data'),
         ],
+        // In memory, shared by several servers: CACHE_STORE=redis (SPEC-14).
+        'redis' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_CACHE_CONNECTION', 'cache'),
+            'lock_connection' => env('REDIS_CACHE_LOCK_CONNECTION', 'default'),
+        ],
     ],
 
     'prefix' => env('CACHE_PREFIX', str_replace(' ', '_', env('APP_NAME', 'laravel')).'_cache_'),
