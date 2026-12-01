@@ -23,7 +23,8 @@
 | `modelo-c4/` | Diagramas C4 (contexto, contenedores, componentes, código) | 1 |
 | `codigo/` | Código fuente de la aplicación Laravel (primera versión funcional) | 2 |
 | [`sprint-2/`](sprint-2/) | Entregables del Sprint 2: API REST y Swagger, especificaciones, análisis y evidencias de calidad ([índice](sprint-2/README.md) · [resultados](sprint-2/resultados/)) | 2 |
-| `.github/workflows/` | Integración continua: pruebas en SQLite y MySQL con cobertura mínima del 80 %, PHPStan, auditoría de dependencias y la colección Postman con Newman | 2 |
+| `.github/workflows/` | Integración continua: pruebas en SQLite y MySQL con cobertura mínima del 80 %, caché en Redis, pruebas E2E con Playwright, PHPStan, auditoría de dependencias y la colección Postman con Newman | 2 |
+| [`INFORME-FINAL.md`](INFORME-FINAL.md) | Informe final: los 16 criterios de evaluación con su evidencia y lo que queda pendiente | 1 y 2 |
 
 ## Ejecutar el código
 
