@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ActaDefuncion extends Model
 {
-    use HasFactory;
+    use HasFactory, Concerns\RenuevaBusquedaArchivo;
 
     protected $table = 'acta_defunciones';
 

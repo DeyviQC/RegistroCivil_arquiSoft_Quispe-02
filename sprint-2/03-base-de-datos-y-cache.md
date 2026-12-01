@@ -93,10 +93,12 @@ justo donde cambian los datos, no esperando a que caduque.
 |---|---|---|---|
 | `consultas:panel` | Conteos por tipo y por año | Se guarda o elimina un `Acta` (eventos del modelo) y al terminar `pruebas:generar-datos` | 10 min |
 | `consultas:bandeja-resumen` | Solicitudes pagadas por estado | Cualquier cambio de estado: todos pasan por `TramitePublico::transicionar()` | 5 min |
+| `consultas:archivo:{versión}:{hash}` | **Búsqueda de actas** del personal: solo ids de la página y total, nunca nombres ni DNI ([SPEC-14](02-especificaciones/SPEC-14-cache-de-busqueda.md)) | Cualquier escritura en `actas` o en sus tablas de detalle cambia la versión `consultas:archivo-version`, y todas las búsquedas guardadas dejan de usarse a la vez | 5 min |
 | `config.{clave}` | Parámetros de `configuraciones` | `Configuracion::establecer()` | 1 h |
 | `incidencias:fuentes:{hash}` | Lotes de importación ya leídos | La clave incluye el hash del contenido: un lote nuevo o cambiado genera otra clave | 1 día |
 
 Decisiones de diseño:
+- **Caché en memoria cuando haya varios servidores.** Todo usa la caché de Laravel, así que pasar de archivos a **Redis** es cambiar `CACHE_STORE=redis` en el `.env`, sin tocar el código. El trabajo «Caché en memoria (Redis)» del CI lo comprueba en cada cambio.
 - **Invalidación después del *commit*** (`DB::afterCommit` en `CacheConsultas::olvidar()`). Si se borrara
   dentro de la transacción, otra petición podría volver a guardar el dato viejo antes de confirmarse el
   cambio. Si la transacción se revierte, la caché no se toca porque nada cambió.

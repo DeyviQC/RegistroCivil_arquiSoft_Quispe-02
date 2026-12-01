@@ -35,6 +35,7 @@ Cada especificación (`SPEC-xx`) contiene:
 | [SPEC-11](SPEC-11-reportes.md) | Reportes y exportaciones | HU11 | RF12 | Archivo |
 | [SPEC-12](SPEC-12-api-rest.md) | API REST v1 con token | HU06, HU10 | RF06, RF13, RF17 | Transversal |
 | [SPEC-13](SPEC-13-operacion-y-respaldo.md) | Avisos en cola, tareas programadas y respaldo | HU02, HU03 | RF10, RF19 | Operación |
+| [SPEC-14](SPEC-14-cache-de-busqueda.md) | Caché de la búsqueda del archivo, lista para Redis | HU10 | RF13 | Archivo |
 
 **Pendiente (no especificado como implementado):** HU04 / RF09 — verificación por código o QR de autenticidad (ADR-016).
 
@@ -50,7 +51,7 @@ Cada especificación (`SPEC-xx`) contiene:
 | HU07 Cargar el firmado | SPEC-08 | `EntregaDocumentoTest`, `BandejaManualTest`, `CopiaFirmadaTest` |
 | HU08 Gestionar cuentas | SPEC-10 | `UsuarioTest`, `PerfilInterfazTest`, `AuthTest` |
 | HU09 Consultar auditoría | SPEC-10 | `AuditoriaTest` |
-| HU10 Buscar y consultar actas | SPEC-02, SPEC-12 | `ActaTest`, `IncidenciaTest`, `ApiV1Test` |
+| HU10 Buscar y consultar actas | SPEC-02, SPEC-12, SPEC-14 | `ActaTest`, `IncidenciaTest`, `ApiV1Test`, `CacheConsultasTest` |
 | HU11 Reportes | SPEC-11 | `ReporteTest` |
 | HU12 Recuperar contraseña | SPEC-10 | `PasswordRecoveryTest` |
 | HU13 Revisar filiación | SPEC-03 | `FiliacionTest`, `CruceParentescoTest` |

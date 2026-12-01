@@ -14,6 +14,13 @@ class CacheConsultasTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // With a shared store (Redis in CI) keys survive between tests while the database is rebuilt.
+        Cache::flush();
+    }
+
     private function tramitePagado(string $estado = 'PENDIENTE'): TramitePublico
     {
         $acta = Acta::factory()->create();
@@ -85,6 +92,58 @@ class CacheConsultasTest extends TestCase
             $this->assertTrue(Cache::has(CacheConsultas::BANDEJA), 'Antes del commit otro usuario aún ve el dato confirmado.');
         });
         $this->assertFalse(Cache::has(CacheConsultas::BANDEJA));
+    }
+
+    public function test_la_busqueda_del_archivo_se_sirve_de_cache_sin_guardar_datos_personales(): void
+    {
+        $acta = Acta::factory()->create();
+        ActaNacimiento::create(['acta_id' => $acta->id, 'apellido_nombre' => 'Quispe Huaman Rosa', 'dni' => '45678912', 'fecha_nacimiento' => '1990-01-01']);
+        $servicio = app(ActaService::class);
+        $this->assertSame([$acta->id], collect($servicio->buscar(['nombre' => 'Quispe'])->items())->pluck('id')->all());
+
+        DB::enableQueryLog();
+        $pagina = $servicio->buscar(['nombre' => ' Quispe ']);
+        $consultas = collect(DB::getQueryLog())->pluck('query')->map(fn ($q) => strtolower($q));
+        $this->assertSame(1, $pagina->total());
+        $this->assertFalse($consultas->contains(fn ($q) => str_contains($q, 'count(') || str_contains($q, ' like ')),
+            'La segunda búsqueda no debe volver a filtrar ni contar el archivo.');
+
+        $guardado = Cache::get(CacheConsultas::claveBusqueda(['nombre' => 'Quispe'], 1));
+        $this->assertSame(['total' => 1, 'ids' => [$acta->id]], $guardado, 'El caché solo guarda ids y totales, nunca nombres ni DNI.');
+    }
+
+    public function test_un_acta_nueva_o_un_nombre_corregido_aparecen_en_la_busqueda_al_instante(): void
+    {
+        $servicio = app(ActaService::class);
+        $this->assertSame(0, $servicio->buscar(['nombre' => 'Quispe'])->total());
+
+        $acta = Acta::factory()->create();
+        $nacimiento = ActaNacimiento::create(['acta_id' => $acta->id, 'apellido_nombre' => 'Quispe Rosa', 'fecha_nacimiento' => '1990-01-01']);
+        $this->assertSame(1, $servicio->buscar(['nombre' => 'Quispe'])->total(), 'El acta registrada se ve sin esperar el TTL.');
+
+        $nacimiento->update(['apellido_nombre' => 'Mendoza Rosa']);
+        $this->assertSame(0, $servicio->buscar(['nombre' => 'Quispe'])->total());
+        $this->assertSame('Mendoza Rosa', $servicio->buscar(['nombre' => 'Mendoza'])->items()[0]->nacimiento->apellido_nombre);
+    }
+
+    public function test_la_busqueda_solo_se_renueva_cuando_el_cambio_se_confirma(): void
+    {
+        $servicio = app(ActaService::class);
+        $servicio->buscar([]);
+        $version = Cache::get(CacheConsultas::ARCHIVO, '0');
+
+        try {
+            DB::transaction(function () {
+                Acta::factory()->create();
+                throw new \RuntimeException('falla simulada');
+            });
+        } catch (\RuntimeException) {
+        }
+        $this->assertSame($version, Cache::get(CacheConsultas::ARCHIVO, '0'), 'Un rollback no renueva la búsqueda.');
+
+        DB::transaction(fn () => Acta::factory()->create());
+        $this->assertNotSame($version, Cache::get(CacheConsultas::ARCHIVO, '0'));
+        $this->assertSame(1, $servicio->buscar([])->total());
     }
 
     public function test_el_filtro_por_fechas_del_archivo_incluye_ambos_extremos(): void

@@ -218,9 +218,40 @@ class ActaService
         };
     }
 
+    /**
+     * Archive search. The expensive part (filters, LIKE over the detail tables and the count) is cached
+     * as act ids + total; the 15 acts of the page are then read by primary key, so names and DNI never
+     * enter the cache and a changed act is shown as it is now.
+     */
     public function buscar(array $filtros)
     {
-        $query = Acta::with(['nacimiento', 'matrimonio', 'defuncion', 'usuario']);
+        $filtros = array_filter(array_map(fn ($v) => is_string($v) ? trim($v) : $v, $filtros));
+        ksort($filtros);
+        $porPagina = 15;
+        $pagina = max(1, \Illuminate\Pagination\Paginator::resolveCurrentPage());
+
+        $resultado = CacheConsultas::busquedaArchivo($filtros, $pagina, function () use ($filtros, $pagina, $porPagina) {
+            $query = $this->consultaArchivo($filtros);
+            return [
+                'total' => (clone $query)->count(),
+                'ids' => $query->forPage($pagina, $porPagina)->pluck('id')->map(fn ($id) => (int) $id)->all(),
+            ];
+        });
+
+        $posicion = array_flip($resultado['ids']);
+        $actas = Acta::with(['nacimiento', 'matrimonio', 'defuncion', 'usuario'])
+            ->whereIn('id', $resultado['ids'])->get()
+            ->sortBy(fn (Acta $acta) => $posicion[$acta->id])->values();
+
+        return (new \Illuminate\Pagination\LengthAwarePaginator($actas, $resultado['total'], $porPagina, $pagina, [
+            'path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(),
+        ]))->withQueryString();
+    }
+
+    /** @param array<string, mixed> $filtros */
+    private function consultaArchivo(array $filtros): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = Acta::query();
         // Treat %, _ and \ typed by the user as literal characters, not LIKE wildcards.
         $like = fn ($valor) => '%' . addcslashes((string) $valor, '\\%_') . '%';
 
@@ -262,8 +293,9 @@ class ActaService
         }
 
         if (! empty($filtros['sobre']) && ! empty($filtros['tipo'])) {
-            return $query->orderBy('correlativo')->orderBy('id')->paginate(15)->withQueryString();
+            return $query->orderBy('correlativo')->orderBy('id');
         }
-        return $query->orderByDesc('fecha_acta')->paginate(15)->withQueryString();
+        // The id tie-break keeps pages stable when several acts share a date.
+        return $query->orderByDesc('fecha_acta')->orderByDesc('id');
     }
 }
