@@ -35,18 +35,25 @@ así todas las instancias comparten el mismo estado.
 
 ## 1. Recursos en Azure (portal.azure.com)
 
-Usa **la misma región para todo** (Brazil South si está permitida; si no, East US 2).
+La suscripción de estudiante solo permite algunas regiones: están en **Directiva → Tareas → «Allowed resource
+deployment regions» → Parámetros**. Se eligió **Chile Central**, la permitida más cercana a Perú, y **todo va en
+ella** (la base recibe muchas consultas del panel del servidor municipal: la cercanía reduce la latencia).
 
-1. **Grupo de recursos:** `rg-registro-civil`.
-2. **Presupuesto:** busca «Presupuestos» → 20 USD al mes, con alertas al 50 % y al 90 %.
-3. **Azure Database for MySQL – servidor flexible:**
-   - nombre `mysql-registro-civil-<algo único>`, MySQL 8.0, **Burstable B1ms**, 20 GB, sin alta disponibilidad
-     (antes de crearlo, revisa que el costo estimado sea 0 o casi 0);
+1. **Grupo de recursos:** `rg-registro-civil` (su región solo guarda metadatos).
+2. **Presupuesto:** Suscripciones → Azure for Students → Administración de costos → Presupuestos →
+   `limite-mensual`, 20 USD al mes, alertas de costo real al 50 % y al 90 %.
+3. **Azure Database for MySQL – servidor flexible** (Creación avanzada):
+   - `mysql-registro-civil-dq`, Chile Central, MySQL 8.4, carga **Desarrollo/pruebas**;
+   - **Configurar servidor:** Flexible (Burstable) **Standard_B1ms**, **20 GiB**, IOPS **aprovisionadas (360)**,
+     crecimiento automático **desactivado**, alta disponibilidad **deshabilitada**, copias 7 días sin redundancia
+     geográfica. Así entra en la oferta gratuita («Liberar hasta 750 horas» y «hasta 32 GB»); lo que trae por
+     defecto (D2ds/D4ads con alta disponibilidad) cuesta más de 300 USD al mes;
    - usuario administrador y contraseña **elegidos y guardados por ti**;
    - Redes: acceso público, marca «Permitir acceso público desde cualquier servicio de Azure» y «Agregar la
      dirección IP del cliente actual» (la laptop);
    - cuando termine: **Bases de datos → Agregar → `registro_civil`**.
-4. **Cuenta de almacenamiento:** `stregistrocivil<números>`, Standard, LRS. Dentro: **Contenedores → `documentos`**
+4. **Cuenta de almacenamiento:** `stregistrocivildq`, Chile Central, Estándar, LRS, nivel Frecuente; en Seguridad,
+   acceso anónimo **desactivado**, acceso con clave activado y TLS 1.2. Dentro: **Contenedores → `documentos`**
    con acceso **privado**. En «Claves de acceso» copia la **cadena de conexión** (es un secreto).
 
 ## 2. La imagen del portal
@@ -62,9 +69,12 @@ Busca «Container Apps» → **Crear**:
 
 **Portal**
 - Nombre `portal-registro-civil`; entorno nuevo `cae-registro-civil` (plan de consumo).
-- Contenedor: imagen `ghcr.io/deyviqc/registro-civil-portal:latest`, **0,5 vCPU / 1 GiB**.
+- Región **Chile Central** (si Container Apps no está disponible ahí, la permitida más cercana).
+- Contenedor: imagen `ghcr.io/deyviqc/registro-civil-portal:latest`, **0,25 vCPU / 0,5 GiB**.
 - Ingreso: **habilitado, tráfico desde cualquier lugar, puerto 80**.
-- Escalado: **mínimo 1, máximo 5**, regla HTTP de **50 solicitudes simultáneas**.
+- Escalado: **mínimo 0, máximo 5**, regla HTTP de **50 solicitudes simultáneas**. Con mínimo 0 el portal «duerme»
+  sin visitas y casi no cuesta (el primer visitante espera unos segundos); antes de una exposición o de k6 se sube
+  el mínimo a 1.
 - Variables (en «Secretos» las marcadas 🔒):
 
 | Variable | Valor |
@@ -129,10 +139,11 @@ Desde entonces, cada cambio que llega a `main` y pasa el CI se publica solo, y e
 
 | Recurso | Aproximado al mes |
 |---|---|
-| Container Apps (portal 1–5 instancias, worker 1) | 5–12 USD |
-| MySQL B1ms 20 GB | 0 (capa gratuita de estudiante, 12 meses) o ~12 USD |
-| Blob Storage | < 1 USD |
-| **Total** | **≈ 5–15 USD** del crédito de 100 USD de Azure for Students |
+| Container Apps: portal 0,25 vCPU, de 0 a 5 instancias | 0–2 USD |
+| Container Apps: worker 0,25 vCPU, 1 instancia | ≈ 3 USD |
+| MySQL B1ms, 20 GiB, 360 IOPS | 0 (oferta gratuita: 750 h y 32 GB al mes durante 12 meses) |
+| Blob Storage LRS | < 0,10 USD |
+| **Total** | **≈ 3–5 USD**: el crédito de 100 USD de Azure for Students dura todo su año de vigencia |
 
 ## Evidencia en el código
 
