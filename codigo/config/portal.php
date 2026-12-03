@@ -2,6 +2,10 @@
 
 return [
     'http_ca_file' => env('PORTAL_HTTP_CA_FILE'),
+    // Dirección pública del portal ciudadano para los enlaces de los correos. Hace falta
+    // cuando los correos salen del servidor de la municipalidad, que no es público.
+    // Vacío: se usa APP_URL.
+    'url_publica' => env('PORTAL_URL_PUBLICA'),
     'whatsapp_contacto' => env('PORTAL_WHATSAPP_CONTACTO'),
     'tarifa_centimos' => 1030,
     'terminos_version' => 'demo-2026-10-13-v1',

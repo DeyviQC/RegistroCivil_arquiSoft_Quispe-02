@@ -36,6 +36,28 @@ Route::post('/tramite/yape', [\App\Http\Controllers\YapeOrdersController::class,
 Route::post('/tramite/mercadopago/comprobar', [\App\Http\Controllers\MercadoPagoController::class, 'comprobar'])->middleware('portal.acceso')->middleware('throttle:10,1')->name('mercadopago.comprobar');
 Route::get('/pagos/mercadopago/retorno', [\App\Http\Controllers\MercadoPagoController::class, 'retorno'])->middleware('throttle:30,1,mp-retorno:')->name('mercadopago.retorno');
 Route::post('/pagos/mercadopago/notificacion', [\App\Http\Controllers\MercadoPagoController::class, 'notificacion'])->middleware('throttle:60,1,mp-webhook:')->name('mercadopago.notificacion');
+
+// Documentación de la API REST v1: Swagger UI y el contrato OpenAPI que muestra.
+Route::view('/api/documentacion', 'api.documentacion')->name('api.documentacion');
+Route::get('/api/documentacion/openapi.yaml', fn () => response()->file(base_path('docs/api/openapi.yaml'), [
+    'Content-Type' => 'application/yaml; charset=UTF-8',
+    'Cache-Control' => 'no-cache',
+]))->name('api.documentacion.contrato');
+
+/*
+|--------------------------------------------------------------------------
+| Modo portal (nube): aquí termina el sistema público
+|--------------------------------------------------------------------------
+| El portal desplegado no tiene inicio de sesión, panel del personal ni firma:
+| esas rutas no existen en la nube y solo corren en el servidor de la
+| municipalidad (ADR-032).
+*/
+if (config('app.modo') === 'portal') {
+    Route::redirect('/', '/tramite');
+
+    return;
+}
+
 Route::prefix('firma-peru/{tramite}/{intento}')->name('firmaperu.')->middleware('throttle:30,1')->group(function () {
     Route::post('/parametros', [\App\Http\Controllers\FirmaPeruController::class, 'parametros'])->name('parametros');
     Route::get('/documento', [\App\Http\Controllers\FirmaPeruController::class, 'documento'])->name('documento');
@@ -61,13 +83,6 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
-
-// Documentación de la API REST v1: Swagger UI y el contrato OpenAPI que muestra.
-Route::view('/api/documentacion', 'api.documentacion')->name('api.documentacion');
-Route::get('/api/documentacion/openapi.yaml', fn () => response()->file(base_path('docs/api/openapi.yaml'), [
-    'Content-Type' => 'application/yaml; charset=UTF-8',
-    'Cache-Control' => 'no-cache',
-]))->name('api.documentacion.contrato');
 
 Route::get('/', function () {
     if (!auth()->check()) return redirect()->route('login');

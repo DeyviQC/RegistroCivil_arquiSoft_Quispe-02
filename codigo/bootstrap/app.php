@@ -14,6 +14,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Behind Azure's ingress and Cloudflare the client IP and HTTPS arrive in X-Forwarded-* headers.
+        // Only the proxies listed in PROXIES_CONFIABLES are believed (none by default), so a client
+        // cannot fake its IP to dodge the per-IP limits. Read from the real environment (container).
+        $proxies = array_values(array_filter(array_map('trim', explode(',', (string) env('PROXIES_CONFIABLES', '')))));
+        if ($proxies !== []) {
+            $middleware->trustProxies(at: $proxies);
+        }
+
         // Provider webhooks and the Firma Perú invoker post without a CSRF token (they are HMAC/token checked).
         $middleware->validateCsrfTokens(except: ['pagos/mercadopago/notificacion', 'firma-peru/*/*/parametros', 'firma-peru/*/*/resultado']);
         $middleware->alias([

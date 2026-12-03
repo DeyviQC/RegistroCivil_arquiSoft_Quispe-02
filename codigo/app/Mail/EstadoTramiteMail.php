@@ -49,7 +49,7 @@ class EstadoTramiteMail extends Mailable implements ShouldQueue
         if (! $tramite?->email_verificado_at) return null;
         // Sign only the path: the link keeps working whether the site is opened by
         // its domain or by IP (e.g. a laptop reached through 127.0.0.1 or a tunnel).
-        return url(\Illuminate\Support\Facades\URL::temporarySignedRoute('portal.acceso', now()->addDays(self::DIAS_ENLACE), ['codigo' => $tramite->codigo], false));
+        return \App\Support\UrlPortal::a(\Illuminate\Support\Facades\URL::temporarySignedRoute('portal.acceso', now()->addDays(self::DIAS_ENLACE), ['codigo' => $tramite->codigo], false));
     }
 
     public const DIAS_ENLACE = 7;

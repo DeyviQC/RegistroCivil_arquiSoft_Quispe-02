@@ -1,3 +1,7 @@
 
 # Third-party assets: keep them byte-for-byte (their SRI hashes depend on it).
 public/vendor/** -text -diff
+
+# Scripts del contenedor: siempre con fin de línea LF (si no, Linux no los ejecuta).
+*.sh text eol=lf
+Dockerfile text eol=lf

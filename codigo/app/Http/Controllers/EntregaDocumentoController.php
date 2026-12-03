@@ -113,7 +113,9 @@ class EntregaDocumentoController extends Controller
             }
             $disk = Storage::disk('local');
             abort_unless($disk->exists($entrega['firmado_ruta']) && hash_equals($entrega['firmado_sha256'], hash_file('sha256', $disk->path($entrega['firmado_ruta']))), 409);
-            $entrega['revision'] = ['usuario_id' => $request->user()->id, 'fecha' => now()->toIso8601String(), 'sustento' => $request->string('sustento_firma')->toString()];
+            // The citizen downloads it from the cloud portal: copy it there before marking it ready.
+            app(\App\Services\ArchivosCompartidos::class)->publicar($entrega['firmado_ruta']);
+            $entrega['revision'] =['usuario_id' => $request->user()->id, 'fecha' => now()->toIso8601String(), 'sustento' => $request->string('sustento_firma')->toString()];
             $actual->datos = array_merge($actual->datos, ['entrega' => $entrega]);
             $actual->transicionar('LISTA', 'Tu documento firmado está disponible para descargar en este seguimiento.', $request->user()->id);
             $audit->registrar('PUBLICAR_DOCUMENTO', 'Portal ciudadano', $actual->id, 'Documento disponible en seguimiento protegido.');
@@ -149,7 +151,8 @@ class EntregaDocumentoController extends Controller
                 $resultado = $firma->verificar($pdf, $disk->get($entrega['preparado_ruta']));
                 $rutaGuardada = 'private/entregas/'.$actual->id.'/'.Str::uuid().'-firmado.pdf';
                 if (! $disk->put($rutaGuardada, $pdf)) throw new \RuntimeException('No se pudo guardar el documento.');
-                $origen = str_pad((string) $acta->firmado_tramite_id, 6, '0', STR_PAD_LEFT);
+                app(\App\Services\ArchivosCompartidos::class)->publicar($rutaGuardada);
+                $origen =str_pad((string) $acta->firmado_tramite_id, 6, '0', STR_PAD_LEFT);
                 $entrega = array_merge($entrega, $resultado, [
                     'firmado_ruta' => $rutaGuardada, 'firmado_sha256' => hash('sha256', $pdf),
                     'cargado_por' => $request->user()->id, 'cargado_at' => now()->toIso8601String(),

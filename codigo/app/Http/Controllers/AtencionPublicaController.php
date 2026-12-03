@@ -46,7 +46,8 @@ class AtencionPublicaController extends Controller
     {
         $ruta = $tramite->datos['subsanaciones'][$indice]['adjunto'] ?? null;
         abort_unless(is_string($ruta) && str_starts_with($ruta, 'private/subsanaciones/'.$tramite->id.'/'), 404);
-        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        // Uploaded through the public portal: it lives on the shared disk (Azure Blob when deployed).
+        $disk = app(\App\Services\ArchivosCompartidos::class)->disco();
         abort_unless($disk->exists($ruta), 404);
         $tipo = $disk->mimeType($ruta);
         abort_unless(in_array($tipo, ['application/pdf', 'image/jpeg', 'image/png'], true), 404);

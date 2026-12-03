@@ -123,7 +123,9 @@ class PortalPublicoController extends Controller
             'adjunto.max' => 'El documento no debe superar los 5 MB.',
         ]);
         abort_unless($tramite->estado === 'OBSERVADA', 409, 'Esta solicitud no tiene observaciones por responder.');
-        $ruta = $request->file('adjunto')?->store('private/subsanaciones/'.$tramite->id, 'local');
+        // Shared disk: the staff reviews it from the municipal server (Azure Blob when deployed).
+        $disco = app(\App\Services\ArchivosCompartidos::class)->nombreDisco();
+        $ruta = $request->file('adjunto')?->store('private/subsanaciones/'.$tramite->id, $disco);
         try {
             \Illuminate\Support\Facades\DB::transaction(function () use ($tramite, $datos, $ruta, $request) {
                 $actual = TramitePublico::lockForUpdate()->findOrFail($tramite->id);
@@ -138,7 +140,7 @@ class PortalPublicoController extends Controller
                 app(\App\Services\AuditoriaService::class)->registrar('SUBSANAR_TRAMITE', 'Portal ciudadano', $actual->id, $ruta ? 'Respuesta con documento adjunto.' : 'Respuesta sin adjunto.');
             });
         } catch (\Throwable $e) {
-            if ($ruta) \Illuminate\Support\Facades\Storage::disk('local')->delete($ruta);
+            if ($ruta) \Illuminate\Support\Facades\Storage::disk($disco)->delete($ruta);
             throw $e;
         }
         return redirect()->route('portal.estado')->with('exito', 'Enviamos tu respuesta. Registro Civil continuará con la revisión y te avisará por correo.');
@@ -200,11 +202,12 @@ class PortalPublicoController extends Controller
         $tramite = $this->autorizado($request);
         $entrega = $tramite->datos['entrega'] ?? [];
         abort_unless($tramite->estado === 'LISTA' && $tramite->pago?->estado === 'PAGADO' && isset($entrega['revision'], $entrega['firmado_ruta'], $entrega['firmado_sha256']), 403);
-        $disk = \Illuminate\Support\Facades\Storage::disk('local');
-        abort_unless($disk->exists($entrega['firmado_ruta']), 404);
-        abort_unless(hash_equals($entrega['firmado_sha256'], hash_file('sha256', $disk->path($entrega['firmado_ruta']))), 409);
+        // Published copy on the shared disk (Azure Blob when deployed); its hash is checked before delivery.
+        $pdf = app(\App\Services\ArchivosCompartidos::class)->leer($entrega['firmado_ruta']);
+        abort_unless($pdf !== null, 404);
+        abort_unless(hash_equals($entrega['firmado_sha256'], hash('sha256', $pdf)), 409);
         app(\App\Services\AuditoriaService::class)->registrar('DESCARGAR_DOCUMENTO', 'Portal ciudadano', $tramite->id, 'Descarga con correo verificado.');
-        return $disk->download($entrega['firmado_ruta'], 'mi-acta-firmada.pdf', ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        return response()->streamDownload(function () use ($pdf) { echo $pdf; }, 'mi-acta-firmada.pdf', ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     private function autorizado(Request $request): TramitePublico
