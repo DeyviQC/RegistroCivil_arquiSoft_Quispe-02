@@ -65,7 +65,8 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
         \Illuminate\Support\Facades\View::composer('layouts.app', function ($view) {
             $pendientes = auth()->check()
-                ? Acta::where('estado', Acta::ESTADO_BORRADOR)->whereNull('pdf_ruta')->count() : 0;
+                ? \App\Services\CacheConsultas::recordar(\App\Services\CacheConsultas::PENDIENTES,
+                    fn () => Acta::where('estado', Acta::ESTADO_BORRADOR)->whereNull('pdf_ruta')->count()) : 0;
             $view->with('pendientesPdfMenu', $pendientes);
         });
         Gate::policy(Acta::class, ActaPolicy::class);

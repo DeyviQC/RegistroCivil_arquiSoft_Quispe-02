@@ -36,20 +36,21 @@ class DashboardService
         ]);
     }
 
-    // Latest acts and activity change constantly and are cheap indexed reads: not cached.
+    // Cheap indexed reads, but each one is a round trip to the cloud database from the municipal server.
+    // Latest acts are forgotten whenever an act changes; activity only lives a few seconds.
     public function ultimasActas(int $cantidad = 8)
     {
-        return Acta::with('usuario')
+        return CacheConsultas::recordar(CacheConsultas::ULTIMAS, fn () => Acta::with('usuario')
             ->latest('created_at')
             ->limit($cantidad)
-            ->get();
+            ->get());
     }
 
     public function actividadReciente(int $cantidad = 10)
     {
-        return Auditoria::with('usuario')
+        return CacheConsultas::recordar(CacheConsultas::ACTIVIDAD, fn () => Auditoria::with('usuario')
             ->latest('created_at')
             ->limit($cantidad)
-            ->get();
+            ->get());
     }
 }

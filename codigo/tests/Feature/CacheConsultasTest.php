@@ -58,6 +58,38 @@ class CacheConsultasTest extends TestCase
         $this->assertSame(1, $panel->estadisticas()['matrimonios']);
     }
 
+    public function test_con_almacen_local_el_panel_no_consulta_la_base_y_la_bandeja_sigue_compartida(): void
+    {
+        // Sprint 3 (ADR-032): the panel on the municipal server keeps its own keys locally.
+        // Shared store in the database (as on the laptop with Azure) and a separate local one.
+        config(['cache.default' => 'database', 'cache.panel_store' => 'array']);
+        Cache::store('array')->flush();
+        $usuario = User::factory()->create();
+        Acta::factory()->count(2)->create(['usuario_id' => $usuario->id]);
+        $panel = app(DashboardService::class);
+        $panel->estadisticas();
+        $panel->ultimasActas();
+        $panel->actividadReciente();
+
+        DB::enableQueryLog();
+        $this->assertSame(2, $panel->estadisticas()['total']);
+        $this->assertCount(2, $panel->ultimasActas());
+        $panel->actividadReciente();
+        $this->assertCount(0, DB::getQueryLog(), 'La segunda visita al panel no debe tocar la base: ni datos ni caché compartida.');
+        $this->assertTrue(Cache::store('array')->has(CacheConsultas::PANEL));
+        $this->assertFalse(Cache::store()->has(CacheConsultas::PANEL));
+
+        // Registering an act on the panel still refreshes the latest acts and the counts.
+        Acta::factory()->create(['usuario_id' => $usuario->id]);
+        $this->assertCount(3, $panel->ultimasActas());
+        $this->assertSame(3, $panel->estadisticas()['total']);
+
+        // The inbox summary is invalidated by the cloud portal (payments), so it stays in the shared store.
+        CacheConsultas::recordar(CacheConsultas::BANDEJA, fn () => ['total' => 1]);
+        $this->assertTrue(Cache::store()->has(CacheConsultas::BANDEJA));
+        $this->assertFalse(Cache::store('array')->has(CacheConsultas::BANDEJA));
+    }
+
     public function test_el_resumen_de_la_bandeja_se_invalida_en_cada_cambio_de_estado(): void
     {
         Mail::fake();
