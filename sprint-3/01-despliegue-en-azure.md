@@ -65,7 +65,13 @@ GitHub → tu perfil → **Packages → registro-civil-portal → Package settin
 
 ## 3. Container Apps
 
-Busca «Container Apps» → **Crear**:
+**Forma rápida (usada):** en **Cloud Shell** (Bash) del portal de Azure, sube y ejecuta
+[`azure/1-crear-worker.sh`](azure/1-crear-worker.sh) y, cuando el worker haya creado las tablas,
+[`azure/2-crear-portal.sh`](azure/2-crear-portal.sh). Piden por teclado la `APP_KEY` y la contraseña de MySQL,
+obtienen solos la cadena de conexión y lo guardan todo como **secretos** de Container Apps (no queda en el historial).
+Se pueden repetir: lo que ya existe no se vuelve a crear.
+
+Lo mismo a mano, desde el portal: busca «Container Apps» → **Crear**:
 
 **Portal**
 - Nombre `portal-registro-civil`; entorno nuevo `cae-registro-civil` (plan de consumo).
@@ -83,6 +89,7 @@ Busca «Container Apps» → **Crear**:
 | `APP_URL` | La dirección que Azure te dé (`https://portal-registro-civil.<...>.azurecontainerapps.io`) |
 | `APP_MODO` | `portal` |
 | `PROXIES_CONFIABLES` | `REMOTE_ADDR` |
+| `DB_CONNECTION` | `mysql` (sin ella Laravel usaría SQLite) |
 | `DB_HOST` | `mysql-registro-civil-<...>.mysql.database.azure.com` |
 | `DB_DATABASE` / `DB_USERNAME` | `registro_civil` / tu usuario |
 | `DB_PASSWORD` 🔒 | tu contraseña |

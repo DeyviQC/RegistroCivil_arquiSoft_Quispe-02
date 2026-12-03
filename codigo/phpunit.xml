@@ -26,5 +26,10 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="FILESYSTEM_DISK" value="local"/>
+        <!-- Las pruebas nunca usan los servicios reales aunque el .env apunte a Azure (ADR-032). -->
+        <env name="APP_MODO" value="completo"/>
+        <env name="ARCHIVOS_COMPARTIDOS_DISCO" value="local"/>
+        <env name="AZURE_STORAGE_CONNECTION_STRING" value=""/>
+        <env name="PORTAL_URL_PUBLICA" value=""/>
     </php>
 </phpunit>

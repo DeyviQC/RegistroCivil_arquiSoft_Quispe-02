@@ -67,6 +67,20 @@ class PdfStorageService
         return Storage::disk(self::DISCO)->exists($ruta);
     }
 
+    /**
+     * ¿El acta tiene su PDF en el archivo digital?
+     * En el portal en la nube (APP_MODO=portal) los PDF de las actas no salen del servidor
+     * municipal (ADR-032): basta con que la base registre su ruta y su huella SHA-256.
+     */
+    public function actaDisponible(\App\Models\Acta $acta): bool
+    {
+        if (! $acta->pdf_ruta) {
+            return false;
+        }
+
+        return config('app.modo') === 'portal' ? (bool) $acta->pdf_hash : $this->existe($acta->pdf_ruta);
+    }
+
     public function contenido(string $ruta): string
     {
         return Storage::disk(self::DISCO)->get($ruta);

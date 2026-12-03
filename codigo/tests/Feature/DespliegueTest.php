@@ -171,6 +171,27 @@ class DespliegueTest extends TestCase
         $this->artisan('archivos:sincronizar')->expectsOutputToContain('Copiados: 0.')->assertSuccessful();
     }
 
+    public function test_en_la_nube_un_acta_es_disponible_sin_su_pdf_porque_este_queda_en_el_servidor_municipal(): void
+    {
+        Storage::fake('local');
+        $acta = Acta::factory()->create();
+        \App\Models\ActaNacimiento::create(['acta_id' => $acta->id, 'apellido_nombre' => 'Ficticia Persona', 'dni' => '12345678', 'fecha_nacimiento' => '2000-01-01']);
+        $datos = ['tipo' => 'NACIMIENTO', 'titular' => 'Persona Ficticia', 'fecha' => '2000-01-01'];
+        $busqueda = app(\App\Services\BusquedaPublicaService::class);
+
+        // En el servidor municipal se exige el archivo: sin él no hay disponibilidad.
+        $this->assertNull($busqueda->buscar($datos));
+
+        // En el portal en la nube basta el registro de ruta y huella; el PDF nunca se sube.
+        config(['app.modo' => 'portal']);
+        $this->assertSame($acta->id, $busqueda->buscar($datos)?->id);
+        Storage::disk('local')->assertMissing($acta->pdf_ruta);
+
+        // Sin huella registrada tampoco se ofrece en la nube.
+        $acta->update(['pdf_hash' => null]);
+        $this->assertNull($busqueda->buscar($datos));
+    }
+
     public function test_los_enlaces_de_los_correos_apuntan_al_portal_publico(): void
     {
         config(['app.url' => 'http://laptop-municipal.local', 'portal.url_publica' => 'https://portal.example.test/']);

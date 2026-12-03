@@ -26,6 +26,6 @@ class BusquedaPublicaService
         $coinciden = $candidatas->filter(fn ($acta) => NombrePersona::coinciden($acta->$relacion->apellido_nombre, $datos['titular']));
         if ($coinciden->count() !== 1) return null;
         $acta = $coinciden->first();
-        return $acta->pdf_ruta && app(PdfStorageService::class)->existe($acta->pdf_ruta) ? $acta : null;
+        return app(PdfStorageService::class)->actaDisponible($acta) ? $acta : null;
     }
 }
