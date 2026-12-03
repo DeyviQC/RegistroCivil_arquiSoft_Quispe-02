@@ -26,8 +26,10 @@ class Acta extends Model
 
     protected static function booted(): void
     {
-        // The panel counts acts by type and year and the archive search lists them: any write invalidates both.
-        $olvidar = fn () => \App\Services\CacheConsultas::olvidar(\App\Services\CacheConsultas::PANEL, \App\Services\CacheConsultas::ARCHIVO);
+        // The panel counts acts, lists the latest ones and the pending PDFs, and the archive search lists them:
+        // any write invalidates all of them.
+        $olvidar = fn () => \App\Services\CacheConsultas::olvidar(\App\Services\CacheConsultas::PANEL, \App\Services\CacheConsultas::ARCHIVO,
+            \App\Services\CacheConsultas::ULTIMAS, \App\Services\CacheConsultas::PENDIENTES, \App\Services\CacheConsultas::INCIDENCIAS);
         static::saved($olvidar);
         static::deleted($olvidar);
     }

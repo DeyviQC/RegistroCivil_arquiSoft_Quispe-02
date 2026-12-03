@@ -32,7 +32,8 @@ class AuditoriaController extends Controller
         $registros = $query->latest('created_at')->paginate(25)->withQueryString();
 
         return view('auditoria.index', [
-            'modulos' => Auditoria::whereNotNull('modulo')->where('modulo', '!=', '')->distinct()->orderBy('modulo')->pluck('modulo'),
+            'modulos' => \App\Services\CacheConsultas::recordar(\App\Services\CacheConsultas::MODULOS,
+                fn () => Auditoria::whereNotNull('modulo')->where('modulo', '!=', '')->distinct()->orderBy('modulo')->pluck('modulo')),
             'registros' => $registros,
             'filtros' => $request->only(['usuario_id', 'accion', 'modulo', 'fecha_desde', 'fecha_hasta']),
         ]);

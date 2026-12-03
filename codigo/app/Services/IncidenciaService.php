@@ -18,8 +18,16 @@ class IncidenciaService
         'RESUELTA' => ['Resuelta', 'success', 'check-circle-fill'],
     ];
 
-    /** Read the preserved import history; attaching a missing PDF resolves its notice live. */
+    /**
+     * Read the preserved import history; attaching a missing PDF resolves its notice live
+     * (any act write forgets the cached list, which only lives on the municipal server).
+     */
     public function todas(): Collection
+    {
+        return CacheConsultas::recordarLocal(CacheConsultas::INCIDENCIAS, fn () => $this->calcular());
+    }
+
+    private function calcular(): Collection
     {
         [$sources, $ids] = $this->fuentes();
         $actas = Acta::with(['nacimiento', 'matrimonio', 'defuncion'])

@@ -31,5 +31,7 @@
         <env name="ARCHIVOS_COMPARTIDOS_DISCO" value="local"/>
         <env name="AZURE_STORAGE_CONNECTION_STRING" value=""/>
         <env name="PORTAL_URL_PUBLICA" value=""/>
+        <env name="CACHE_PANEL_STORE" value=""/>
+        <env name="DB_PERSISTENT" value="false"/>
     </php>
 </phpunit>

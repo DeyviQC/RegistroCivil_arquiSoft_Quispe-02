@@ -3,6 +3,10 @@
 return [
     'default' => env('CACHE_STORE', 'database'),
 
+    // Panel en la laptop contra la base en Azure (ADR-032): las consultas que solo usa el panel se guardan
+    // en un almacén local (p. ej. "file") para no viajar a la nube en cada página. Vacío = el predeterminado.
+    'panel_store' => env('CACHE_PANEL_STORE'),
+
     'stores' => [
         'array' => [
             'driver' => 'array',
