@@ -53,7 +53,7 @@ class PortalPublicoController extends Controller
         if ($identidad === ContrastadorIdentidad::NO_COINCIDE) throw ValidationException::withMessages(['dni' => 'Los datos no coinciden con la consulta. Revisa DNI, nombres y dígito verificador.']);
         if ($identidad === ContrastadorIdentidad::SIN_RESULTADOS) throw ValidationException::withMessages(['dni' => 'El proveedor no devolvió resultados para los datos consultados. No se ha podido completar el contraste; no se ha generado una solicitud ni un cobro.']);
         $acta = Acta::findOrFail($busqueda['acta_id']);
-        abort_unless($acta->estado === Acta::ESTADO_REGISTRADA && $acta->pdf_ruta && app(\App\Services\PdfStorageService::class)->existe($acta->pdf_ruta), 409);
+        abort_unless($acta->estado === Acta::ESTADO_REGISTRADA && app(\App\Services\PdfStorageService::class)->actaDisponible($acta), 409);
         $datos['cruce_parentesco'] = app(\App\Services\CruceParentescoService::class)->comparar($acta, $datos);
         $datos['declaracion_detalle'] = [
             'texto' => \App\Services\DeclaracionSolicitud::textos()[$datos['relacion']],
