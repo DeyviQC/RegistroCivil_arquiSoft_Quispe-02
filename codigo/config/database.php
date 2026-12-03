@@ -34,6 +34,9 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // Panel en la laptop contra la base en Azure: reutiliza la conexión TLS entre
+                // peticiones en vez de abrirla en cada una (~1 s). Apagado por defecto (ADR-032).
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),
             ]) : [],
         ],
     ],
