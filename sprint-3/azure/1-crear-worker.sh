@@ -19,7 +19,7 @@ DB_USUARIO=rcadmin
 leer_secreto() {
   local valor
   read -rsp "$1: " valor; echo >&2
-  valor=$(printf '%s' "$valor" | sed -e 's/\x1b\[20[01]~//g' | tr -d '\r\n')
+  valor="${valor//$'\e[200~'/}"; valor="${valor//$'\e[201~'/}"; valor="${valor//$'\r'/}"
   valor="${valor#"${valor%%[![:space:]]*}"}"; valor="${valor%"${valor##*[![:space:]]}"}"
   printf '%s' "$valor"
 }
