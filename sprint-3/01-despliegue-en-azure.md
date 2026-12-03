@@ -133,9 +133,23 @@ Luego: `php artisan optimize:clear`, `php artisan migrate` (si el worker aún no
 
 En el repositorio → **Settings → Secrets and variables → Actions**:
 
-- **Secreto** `AZURE_CREDENTIALS`: la salida de
-  `az ad sp create-for-rbac --name gh-registro-civil --role contributor --scopes /subscriptions/<id>/resourceGroups/rg-registro-civil --json-auth`
-  (Cloud Shell del portal de Azure).
+GitHub entra en Azure con **OIDC** (credencial federada): no se guarda ninguna contraseña en GitHub,
+el acceso dura minutos y solo lo obtiene el entorno `produccion` de este repositorio. Se crea una vez
+desde la laptop o Cloud Shell:
+
+```bash
+APP=$(az ad app create --display-name github-registro-civil-cd --query appId -o tsv)
+SP=$(az ad sp create --id "$APP" --query id -o tsv)
+az ad app federated-credential create --id "$APP" --parameters '{"name":"github-main-produccion",
+  "issuer":"https://token.actions.githubusercontent.com",
+  "subject":"repo:DeyviQC/RegistroCivil_arquiSoft_Quispe-02:environment:produccion",
+  "audiences":["api://AzureADTokenExchange"]}'
+az role assignment create --assignee-object-id "$SP" --assignee-principal-type ServicePrincipal \
+  --role Contributor --scope /subscriptions/<id>/resourceGroups/rg-registro-civil
+```
+
+- **Secretos:** `AZURE_CLIENT_ID` (el `appId`), `AZURE_TENANT_ID` y `AZURE_SUBSCRIPTION_ID`
+  (`az account show`). No son contraseñas, pero se guardan como secretos para no publicarlos.
 - **Variables:** `AZURE_DESPLIEGUE=si`, `AZURE_GRUPO=rg-registro-civil`, `AZURE_APP_PORTAL=portal-registro-civil`,
   `AZURE_APP_WORKER=worker-registro-civil`, `PORTAL_URL=<APP_URL del portal>`.
 

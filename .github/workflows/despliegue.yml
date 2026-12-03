@@ -81,15 +81,21 @@ jobs:
     needs: imagen
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Se activa creando la variable del repositorio AZURE_DESPLIEGUE=si (y el secreto AZURE_CREDENTIALS).
+    # Se activa creando la variable del repositorio AZURE_DESPLIEGUE=si (y los secretos AZURE_CLIENT_ID,
+    # AZURE_TENANT_ID y AZURE_SUBSCRIPTION_ID). Entra con OIDC: no hay contraseña guardada en GitHub.
     if: github.event_name != 'pull_request' && vars.AZURE_DESPLIEGUE == 'si'
+    permissions:
+      contents: read
+      id-token: write   # el token OIDC que Azure canjea por un acceso de corta duración
     environment:
       name: produccion
       url: ${{ vars.PORTAL_URL }}
     steps:
       - uses: azure/login@v2
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Desplegar portal y worker
         run: |
