@@ -15,6 +15,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/salud', V1\SaludController::class)->name('salud');
     Route::post('/consultas/disponibilidad', [V1\ConsultaPublicaController::class, 'disponibilidad'])
         ->middleware('throttle:5,1')->name('consultas.disponibilidad');
+
+    // El portal en la nube solo expone las operaciones públicas (ADR-032).
+    if (config('app.modo') === 'portal') {
+        return;
+    }
+
     Route::post('/auth/token', [V1\AutenticacionController::class, 'emitir'])
         ->middleware('throttle:10,1')->name('auth.emitir');
 
@@ -38,6 +44,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 |--------------------------------------------------------------------------
 | Protegida por la sesión del personal; pensada para JavaScript del propio sistema.
 */
+if (config('app.modo') === 'portal') {
+    return;
+}
+
 // The api group has no session: 'web' adds it so the logged-in staff session is recognised.
 Route::middleware(['web', 'auth', 'role:administrador,asistente'])->prefix('actas')->group(function () {
     Route::get('/', [ActaApiController::class, 'index']);

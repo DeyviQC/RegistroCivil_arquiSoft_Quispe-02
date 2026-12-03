@@ -19,7 +19,9 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')->every
 
 // Respaldo diario de la base, la APP_KEY cifrada y los PDFs privados:
 // se ejecuta en cuanto el equipo esté encendido si el último tiene más de 20 horas.
+// Solo en el servidor de la municipalidad: el portal en la nube no tiene mysqldump ni los PDF (ADR-032).
 Schedule::command('respaldo:crear')->hourly()->withoutOverlapping()->onOneServer()
+    ->skip(fn () => config('app.modo') === 'portal')
     ->when(fn () => ! is_file($marca = rtrim((string) config('respaldo.ruta'), '/\\').'/ultimo-respaldo.txt')
         || filemtime($marca) < now()->subHours(20)->getTimestamp());
 
