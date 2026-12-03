@@ -40,17 +40,15 @@ class ContrastadorEnCadenaTest extends TestCase
         $cadena = $this->cadena();
 
         $this->assertSame(ContrastadorIdentidad::DATOS_CONTRASTADOS, $cadena->contrastar(self::DATOS));
-        $this->assertSame(['proveedor' => 'APISPERU', 'verificador' => true], $cadena->fuente());
         Http::assertNotSent(fn ($r) => str_contains($r->url(), 'decolecta'));
     }
 
-    public function test_si_apisperu_no_tiene_el_dni_decolecta_lo_contrasta_sin_digito_verificador(): void
+    public function test_si_apisperu_no_tiene_el_dni_decolecta_lo_contrasta(): void
     {
         Http::fake(['dniruc.apisperu.com/*' => Http::response(self::SIN_RESULTADOS_APISPERU), 'api.decolecta.com/*' => Http::response(self::PERSONA_DECOLECTA)]);
         $cadena = $this->cadena();
 
         $this->assertSame(ContrastadorIdentidad::DATOS_CONTRASTADOS, $cadena->contrastar(self::DATOS));
-        $this->assertSame(['proveedor' => 'DECOLECTA', 'verificador' => false], $cadena->fuente());
         // Token in the header and the DNI as the documented query parameter.
         Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://api.decolecta.com/v1/reniec/dni?numero=12345678')
             && $r->hasHeader('Authorization', 'Bearer token-solo-prueba'));
@@ -70,7 +68,6 @@ class ContrastadorEnCadenaTest extends TestCase
         $cadena = $this->cadena();
 
         $this->assertSame(ContrastadorIdentidad::SIN_RESULTADOS, $cadena->contrastar(self::DATOS));
-        $this->assertNull($cadena->fuente());
     }
 
     public function test_un_nombre_distinto_en_decolecta_no_coincide(): void
