@@ -67,7 +67,7 @@ GitHub → tu perfil → **Packages → registro-civil-portal → Package settin
 
 **Forma rápida (usada):** en **Cloud Shell** (Bash) del portal de Azure, sube y ejecuta
 [`azure/1-crear-worker.sh`](azure/1-crear-worker.sh) y, cuando el worker haya creado las tablas,
-[`azure/2-crear-portal.sh`](azure/2-crear-portal.sh). Piden por teclado la `APP_KEY`, la contraseña de MySQL y la
+[`azure/2-crear-portal.sh`](azure/2-crear-portal.sh). Piden por teclado la `APP_KEY` y la contraseña de MySQL,
 cadena de conexión, y las guardan como **secretos** de Container Apps (no quedan en el historial).
 
 Lo mismo a mano, desde el portal: busca «Container Apps» → **Crear**:

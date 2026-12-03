@@ -1,17 +1,30 @@
 #!/bin/bash
 # Paso 2 de 2 (Sprint 3, ADR-032): crea el portal ciudadano, público y con autoescalado.
 # Ejecutar cuando el worker ya creó las tablas:  bash 2-crear-portal.sh
+# La cadena de conexión del almacenamiento la obtiene el script directamente de Azure.
 set -euo pipefail
 
 GRUPO=rg-registro-civil
 ENTORNO=cae-registro-civil
 IMAGEN=ghcr.io/deyviqc/registro-civil-portal:latest
 DB_HOST=mysql-registro-civil-dq.mysql.database.azure.com
+ALMACENAMIENTO=stregistrocivildq
 DB_USUARIO=rcadmin
 
-read -rsp "APP_KEY (la misma del .env de la laptop): " APP_KEY; echo
-read -rsp "Contraseña de MySQL: " DB_CLAVE; echo
-read -rsp "Cadena de conexión del almacenamiento: " AZ_CADENA; echo
+leer_secreto() {
+  local valor
+  read -rsp "$1: " valor; echo >&2
+  valor=$(printf '%s' "$valor" | sed -e 's/[20[01]~//g' | tr -d '
+')
+  valor="${valor#"${valor%%[![:space:]]*}"}"; valor="${valor%"${valor##*[![:space:]]}"}"
+  printf '%s' "$valor"
+}
+
+APP_KEY=$(leer_secreto "APP_KEY (la misma del .env de la laptop)")
+case "$APP_KEY" in base64:?*) ;; *) echo "La APP_KEY debe empezar con base64: — no se creó nada."; exit 1 ;; esac
+DB_CLAVE=$(leer_secreto "Contraseña de MySQL")
+[ -n "$DB_CLAVE" ] || { echo "La contraseña llegó vacía — no se creó nada."; exit 1; }
+AZ_CADENA=$(az storage account show-connection-string -g "$GRUPO" -n "$ALMACENAMIENTO" -o tsv)
 
 echo "Creando portal-registro-civil (0 a 5 instancias, 50 solicitudes simultáneas por instancia)..."
 az containerapp create -g "$GRUPO" -n portal-registro-civil --environment "$ENTORNO" \
@@ -19,7 +32,7 @@ az containerapp create -g "$GRUPO" -n portal-registro-civil --environment "$ENTO
   --ingress external --target-port 80 \
   --min-replicas 0 --max-replicas 5 \
   --scale-rule-name http-concurrencia --scale-rule-type http --scale-rule-http-concurrency 50 \
-  --secrets app-key="$APP_KEY" db-clave="$DB_CLAVE" azure-cadena="$AZ_CADENA" \
+  --secrets "app-key=$APP_KEY" "db-clave=$DB_CLAVE" "azure-cadena=$AZ_CADENA" \
   --env-vars ROL=web APP_MODO=portal PROXIES_CONFIABLES=REMOTE_ADDR \
     APP_KEY=secretref:app-key \
     DB_CONNECTION=mysql DB_HOST="$DB_HOST" DB_PORT=3306 DB_DATABASE=registro_civil \
