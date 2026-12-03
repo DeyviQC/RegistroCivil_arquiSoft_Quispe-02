@@ -140,13 +140,17 @@ desde la laptop o Cloud Shell:
 ```bash
 APP=$(az ad app create --display-name github-registro-civil-cd --query appId -o tsv)
 SP=$(az ad sp create --id "$APP" --query id -o tsv)
-az ad app federated-credential create --id "$APP" --parameters '{"name":"github-main-produccion",
+az ad app federated-credential create --id "$APP" --parameters '{"name":"github-produccion-ids",
   "issuer":"https://token.actions.githubusercontent.com",
-  "subject":"repo:DeyviQC/RegistroCivil_arquiSoft_Quispe-02:environment:produccion",
+  "subject":"repo:DeyviQC@137563674/RegistroCivil_arquiSoft_Quispe-02@1400907783:environment:produccion",
   "audiences":["api://AzureADTokenExchange"]}'
 az role assignment create --assignee-object-id "$SP" --assignee-principal-type ServicePrincipal \
   --role Contributor --scope /subscriptions/<id>/resourceGroups/rg-registro-civil
 ```
+
+> **Formato del subject:** GitHub firma el token con los ID inmutables del dueño y del repositorio
+> (`DeyviQC@137563674/…@1400907783`). Con el formato antiguo, sin ID, Azure responde `AADSTS700213:
+> No matching federated identity record`. El subject exacto aparece en ese mismo mensaje de error.
 
 - **Secretos:** `AZURE_CLIENT_ID` (el `appId`), `AZURE_TENANT_ID` y `AZURE_SUBSCRIPTION_ID`
   (`az account show`). No son contraseñas, pero se guardan como secretos para no publicarlos.
