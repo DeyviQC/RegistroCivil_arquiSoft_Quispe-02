@@ -19,22 +19,45 @@ class DespliegueTest extends TestCase
 {
     use RefreshDatabase;
 
+    private bool $portal = false;
+
+    /**
+     * Same as the base class, but in portal mode APP_MODO is forced right after the
+     * .env file is read: a .env that says "completo" (as in CI) would otherwise win.
+     */
+    public function createApplication()
+    {
+        if (! $this->portal) {
+            return parent::createApplication();
+        }
+        $app = require \Illuminate\Foundation\Application::inferBasePath().'/bootstrap/app.php';
+        $app->afterLoadingEnvironment(function () {
+            putenv('APP_MODO=portal');
+            $_ENV['APP_MODO'] = $_SERVER['APP_MODO'] = 'portal';
+        });
+        $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+        return $app;
+    }
+
     protected function tearDown(): void
     {
-        foreach (['APP_MODO'] as $variable) {
-            putenv($variable);
-            unset($_ENV[$variable], $_SERVER[$variable]);
-        }
+        $this->portal = false;
+        putenv('APP_MODO');
+        unset($_ENV['APP_MODO'], $_SERVER['APP_MODO']);
         parent::tearDown();
     }
 
-    /** Levanta de nuevo la aplicación con APP_MODO=portal: las rutas se registran al arrancar. */
+    /** Levanta de nuevo la aplicación en modo portal: las rutas se registran al arrancar. */
     private function modoPortal(): void
     {
-        putenv('APP_MODO=portal');
-        $_ENV['APP_MODO'] = $_SERVER['APP_MODO'] = 'portal';
+        if ($this->app->routesAreCached()) {
+            $this->markTestSkipped('Las rutas están en caché: ejecute "php artisan route:clear" para probar el modo portal.');
+        }
+        $this->portal = true;
         $this->refreshApplication();
         $this->assertSame('portal', config('app.modo'));
+        $this->assertFalse($this->app->configurationIsCached());
     }
 
     public function test_el_modo_completo_es_el_predeterminado_y_conserva_el_panel(): void

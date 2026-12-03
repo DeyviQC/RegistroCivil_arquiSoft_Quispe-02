@@ -23,7 +23,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGEN: ghcr.io/${{ github.repository_owner }}/registro-civil-portal
+  # Docker exige minúsculas en el nombre de la imagen (el usuario es DeyviQC).
+  IMAGEN: ghcr.io/deyviqc/registro-civil-portal
 
 jobs:
   imagen:
