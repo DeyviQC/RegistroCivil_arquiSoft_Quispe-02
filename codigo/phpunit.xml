@@ -32,6 +32,7 @@
         <env name="AZURE_STORAGE_CONNECTION_STRING" value=""/>
         <env name="PORTAL_URL_PUBLICA" value=""/>
         <env name="CACHE_PANEL_STORE" value=""/>
+        <env name="DECOLECTA_TOKEN" value=""/>
         <env name="DB_PERSISTENT" value="false"/>
     </php>
 </phpunit>

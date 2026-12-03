@@ -48,7 +48,11 @@ class PortalPublicoController extends Controller
             'dni_titular' => ['nullable', 'regex:/^[0-9]{8}$/'],
         ]);
         $datos = array_merge($datos, $vinculo);
-        try { $identidad = $dni->contrastar($datos); }
+        try {
+            $identidad = $dni->contrastar($datos);
+            // Which source matched and whether it checked the check digit, for the staff review.
+            if ($dni instanceof \App\Services\ContrastadorEnCadena && $dni->fuente()) $datos['contraste_dni'] = $dni->fuente();
+        }
         catch (\RuntimeException $e) { throw ValidationException::withMessages(['dni' => 'La consulta DNI no está disponible. Inténtalo más tarde; no se ha generado ningún cobro.']); }
         if ($identidad === ContrastadorIdentidad::NO_COINCIDE) throw ValidationException::withMessages(['dni' => 'Los datos no coinciden con la consulta. Revisa DNI, nombres y dígito verificador.']);
         if ($identidad === ContrastadorIdentidad::SIN_RESULTADOS) throw ValidationException::withMessages(['dni' => 'El proveedor no devolvió resultados para los datos consultados. No se ha podido completar el contraste; no se ha generado una solicitud ni un cobro.']);

@@ -50,9 +50,15 @@ class PrincipiosSolidTest extends TestCase
         $this->assertFalse(NombrePersona::coinciden('', ''), 'Dos nombres vacíos no son una coincidencia.');
     }
 
-    public function test_el_contrato_de_identidad_se_resuelve_con_apisperu_por_defecto(): void
+    public function test_el_contrato_de_identidad_se_resuelve_con_apisperu_y_decolecta_de_respaldo(): void
     {
-        $this->assertInstanceOf(ApisPeruService::class, app(ContrastadorIdentidad::class));
+        // Composite over the same contract (Sprint 3): the portal still depends only on the abstraction.
+        $cadena = app(ContrastadorIdentidad::class);
+        $this->assertInstanceOf(\App\Services\ContrastadorEnCadena::class, $cadena);
+        $proveedores = (new \ReflectionProperty($cadena, 'proveedores'))->getValue($cadena);
+        $this->assertSame(['APISPERU', 'DECOLECTA'], array_keys($proveedores));
+        $this->assertInstanceOf(ApisPeruService::class, $proveedores['APISPERU']);
+        $this->assertInstanceOf(\App\Services\DecolectaService::class, $proveedores['DECOLECTA']);
     }
 
     public function test_el_portal_funciona_con_cualquier_implementacion_del_contrato(): void
