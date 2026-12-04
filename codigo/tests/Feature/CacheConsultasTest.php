@@ -210,6 +210,11 @@ class CacheConsultasTest extends TestCase
         // The cache is an optimization: a stopped Redis must not take the panel down.
         config(['cache.panel_store' => 'redis', 'database.redis.cache.host' => '127.0.0.1',
             'database.redis.cache.port' => 1, 'database.redis.cache.timeout' => 0.5]);
+        // In the Redis CI job the store is already connected to the real server: drop it so the new port is used.
+        // The Redis manager keeps the config it was built with, so it is rebuilt too.
+        app('redis')->purge('cache');
+        app()->forgetInstance('redis');
+        Cache::forgetDriver('redis');
 
         $this->assertSame('file', CacheConsultas::nombreLocal());
         $this->assertSame(['ok'], CacheConsultas::recordarLocal(CacheConsultas::INCIDENCIAS, fn () => ['ok']));
