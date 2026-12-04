@@ -221,7 +221,8 @@ class ActaService
     /**
      * Archive search. The expensive part (filters, LIKE over the detail tables and the count) is cached
      * as act ids + total; the 15 acts of the page are then read by primary key, so names and DNI never
-     * enter the cache and a changed act is shown as it is now.
+     * enter the shared cache. On the municipal server those rows are also kept in the local store (Redis),
+     * keyed by the search key: every write to an act changes that key, so a changed act is never served old.
      */
     public function buscar(array $filtros)
     {
@@ -239,9 +240,10 @@ class ActaService
         });
 
         $posicion = array_flip($resultado['ids']);
-        $actas = Acta::with(['nacimiento', 'matrimonio', 'defuncion', 'usuario'])
-            ->whereIn('id', $resultado['ids'])->get()
-            ->sortBy(fn (Acta $acta) => $posicion[$acta->id])->values();
+        $actas = CacheConsultas::recordarLocalVariante(CacheConsultas::FILAS_ARCHIVO, CacheConsultas::claveBusqueda($filtros, $pagina),
+            fn () => Acta::with(['nacimiento', 'matrimonio', 'defuncion', 'usuario'])
+                ->whereIn('id', $resultado['ids'])->get()
+                ->sortBy(fn (Acta $acta) => $posicion[$acta->id])->values());
 
         return (new \Illuminate\Pagination\LengthAwarePaginator($actas, $resultado['total'], $porPagina, $pagina, [
             'path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(),

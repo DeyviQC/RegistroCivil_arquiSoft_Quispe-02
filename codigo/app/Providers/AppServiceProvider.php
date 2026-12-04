@@ -17,11 +17,13 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Dependency inversion: the portal asks for the contract; swapping the provider is one line here.
-        // Sprint 3: APIsPerú first (it also checks the card's check digit), Decolecta as backup when it has no record.
+        // Sprint 3: APIsPerú first, Decolecta as backup when it has no record (both compare DNI and names).
         $this->app->bind(\App\Contracts\ContrastadorIdentidad::class, fn ($app) => new \App\Services\ContrastadorEnCadena([
             'APISPERU' => $app->make(\App\Services\ApisPeruService::class),
             'DECOLECTA' => $app->make(\App\Services\DecolectaService::class),
         ]));
+        // Reconnect once when Windows reports a dropped MySQL connection in Spanish (persistent PDO, ADR-032).
+        $this->app->singleton(\Illuminate\Contracts\Database\LostConnectionDetector::class, \App\Support\DetectorConexionPerdida::class);
     }
 
     public function boot(): void
