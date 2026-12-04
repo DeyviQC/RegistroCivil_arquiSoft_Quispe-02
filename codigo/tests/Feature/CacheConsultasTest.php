@@ -186,4 +186,44 @@ class CacheConsultasTest extends TestCase
         $pagina = app(ActaService::class)->buscar(['fecha_desde' => '2020-01-01', 'fecha_hasta' => '2020-12-31']);
         $this->assertSame(['2020-12-31', '2020-01-01'], collect($pagina->items())->map(fn ($a) => $a->fecha_acta->toDateString())->all());
     }
+
+    public function test_con_almacen_local_la_pagina_de_actas_no_consulta_la_base_y_un_cambio_se_ve_al_instante(): void
+    {
+        // Sprint 3: on the municipal server the rows of the page (with names) stay in the local store (Redis).
+        config(['cache.default' => 'database', 'cache.panel_store' => 'array']);
+        Cache::store('array')->flush();
+        $acta = Acta::factory()->create(['observaciones' => 'Original']);
+        Acta::factory()->create();
+        app(ActaService::class)->buscar([]);
+
+        DB::enableQueryLog();
+        $this->assertCount(2, app(ActaService::class)->buscar([])->items());
+        $this->assertCount(0, DB::getQueryLog(), 'La segunda visita a la lista de actas no debe tocar la base.');
+
+        // Any write to an act changes the search key: the old rows are never served.
+        $acta->update(['observaciones' => 'Corregida']);
+        $this->assertContains('Corregida', collect(app(ActaService::class)->buscar([])->items())->pluck('observaciones')->all());
+    }
+
+    public function test_si_redis_no_responde_el_panel_usa_la_cache_en_disco(): void
+    {
+        // The cache is an optimization: a stopped Redis must not take the panel down.
+        config(['cache.panel_store' => 'redis', 'database.redis.cache.host' => '127.0.0.1',
+            'database.redis.cache.port' => 1, 'database.redis.cache.timeout' => 0.5]);
+
+        $this->assertSame('file', CacheConsultas::nombreLocal());
+        $this->assertSame(['ok'], CacheConsultas::recordarLocal(CacheConsultas::INCIDENCIAS, fn () => ['ok']));
+        Cache::store('file')->forget(CacheConsultas::INCIDENCIAS);
+    }
+
+    public function test_sin_almacen_local_las_filas_con_nombres_no_se_guardan_en_la_cache_compartida(): void
+    {
+        // Cloud portal and tests: rows with names never go to the shared cache.
+        config(['cache.panel_store' => null]);
+        $llamadas = 0;
+        $contar = function () use (&$llamadas) { return ++$llamadas; };
+        CacheConsultas::recordarLocalVariante(CacheConsultas::FILAS_ARCHIVO, 'x', $contar);
+        CacheConsultas::recordarLocalVariante(CacheConsultas::FILAS_ARCHIVO, 'x', $contar);
+        $this->assertSame(2, $llamadas);
+    }
 }

@@ -29,7 +29,14 @@ class AuditoriaController extends Controller
             $query->whereDate('created_at', '<=', $request->input('fecha_hasta'));
         }
 
-        $registros = $query->latest('created_at')->paginate(25)->withQueryString();
+        // Municipal server: the page (count + 25 rows) stays a few seconds in the local store (Redis).
+        $pagina = max(1, \Illuminate\Pagination\Paginator::resolveCurrentPage());
+        $datos = \App\Services\CacheConsultas::recordarLocalVariante(\App\Services\CacheConsultas::PAGINA_AUDITORIA,
+            json_encode([$request->only(['usuario_id', 'accion', 'modulo', 'fecha_desde', 'fecha_hasta']), $pagina]) ?: '',
+            fn () => ['total' => (clone $query)->count(), 'filas' => $query->latest('created_at')->forPage($pagina, 25)->get()]);
+        $registros = (new \Illuminate\Pagination\LengthAwarePaginator($datos['filas'], $datos['total'], 25, $pagina, [
+            'path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(),
+        ]))->withQueryString();
 
         return view('auditoria.index', [
             'modulos' => \App\Services\CacheConsultas::recordar(\App\Services\CacheConsultas::MODULOS,
