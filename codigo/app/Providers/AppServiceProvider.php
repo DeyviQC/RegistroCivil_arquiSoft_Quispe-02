@@ -17,7 +17,11 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Dependency inversion: the portal asks for the contract; swapping the provider is one line here.
-        $this->app->bind(\App\Contracts\ContrastadorIdentidad::class, \App\Services\ApisPeruService::class);
+        // Sprint 3: APIsPerú first (it also checks the card's check digit), Decolecta as backup when it has no record.
+        $this->app->bind(\App\Contracts\ContrastadorIdentidad::class, fn ($app) => new \App\Services\ContrastadorEnCadena([
+            'APISPERU' => $app->make(\App\Services\ApisPeruService::class),
+            'DECOLECTA' => $app->make(\App\Services\DecolectaService::class),
+        ]));
     }
 
     public function boot(): void

@@ -83,7 +83,7 @@ class CoberturaCriticaTest extends TestCase
         }
     }
 
-    public function test_el_adaptador_dni_distingue_coincidencia_nombre_y_verificador(): void
+    public function test_el_adaptador_dni_acepta_por_dni_y_nombre(): void
     {
         config(['portal.apisperu_token' => 'token-solo-prueba']);
         Http::preventStrayRequests();
@@ -92,7 +92,8 @@ class CoberturaCriticaTest extends TestCase
         $dni = app(ApisPeruService::class);
         $this->assertSame(ContrastadorIdentidad::DATOS_CONTRASTADOS, $dni->contrastar(['dni' => '12345678', 'nombre' => 'Pérez Díaz, Ana', 'verificador' => '7']));
         $this->assertSame(ContrastadorIdentidad::NO_COINCIDE, $dni->contrastar(['dni' => '12345678', 'nombre' => 'Ana Pérez', 'verificador' => '7']));
-        $this->assertSame(ContrastadorIdentidad::NO_COINCIDE, $dni->contrastar(['dni' => '12345678', 'nombre' => 'Ana Pérez Díaz', 'verificador' => '3']));
+        // Only DNI and names decide: a different check digit does not block the request.
+        $this->assertSame(ContrastadorIdentidad::DATOS_CONTRASTADOS, $dni->contrastar(['dni' => '12345678', 'nombre' => 'Ana Pérez Díaz', 'verificador' => '3']));
         $this->expectException(\RuntimeException::class);
         $dni->contrastar(['dni' => '87654321', 'nombre' => 'Ana Pérez Díaz', 'verificador' => '7']);
     }

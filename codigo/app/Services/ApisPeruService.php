@@ -22,8 +22,8 @@ class ApisPeruService implements ContrastadorIdentidad
         if (is_array($persona) && ($persona['success'] ?? null) === false && ($persona['message'] ?? '') === 'No se encontraron resultados.') return self::SIN_RESULTADOS;
         if (!is_array($persona) || ($persona['dni'] ?? '') !== $datos['dni']) throw new RuntimeException('No se pudieron contrastar los datos del DNI.');
         $nombre = trim(($persona['nombres'] ?? '').' '.($persona['apellidoPaterno'] ?? '').' '.($persona['apellidoMaterno'] ?? ''));
+        // The decision is DNI + names only (same rule as the backup source); the check digit is not compared.
         if (! NombrePersona::coinciden($nombre, $datos['nombre'])) return self::NO_COINCIDE;
-        if (isset($persona['codVerifica']) && (string) $persona['codVerifica'] !== $datos['verificador']) return self::NO_COINCIDE;
         // Birth date and ubigeo are not in the documented DNI schema. Never mark them verified.
         return self::DATOS_CONTRASTADOS;
     }
