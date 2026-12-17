@@ -8,7 +8,7 @@ Decisión: **ADR-032** ([`analisis-de-sistema/07-decisiones-arquitectonicas.md`]
  Ciudadano (internet)                                    Personal de Registro Civil
         │                                                (red de la municipalidad)
         ▼                                                          │
- Cloudflare (DNS · CDN · WAF)  ← cuando haya dominio               ▼
+ Cloudflare: DNS, HTTPS y Worker (ver 02-dominio-y-cloudflare.md)  ▼
         │                                               Servidor municipal (laptop)
         ▼                                               APP_MODO=completo
  Azure Container Apps ─ portal  (APP_MODO=portal)        panel · firma · respaldo
